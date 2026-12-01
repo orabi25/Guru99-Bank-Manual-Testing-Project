@@ -6,12 +6,12 @@
 
 | Layer | Designed | Executed | Pass | Fail | Blocked |
 |---|---|---|---|---|---|
-| Web UI | 120 | 114 | 77 | 29 | 8 |
+| Web UI | 120 | 114 | 81 | 32 | 1 |
 | API (ParaBank) | 16 | 16 | 14 | 2 | 0 |
 | Database (SQLite mirror) | 16 | 16 | 16 | 0 | 0 |
 
-- UI pass rate: **72.6%** of decided cases (77 Pass / 29 Fail). The 77 passed cases are **Done** in Jira.
-- **29 bug reports** were filed in Jira: **GB-121 – GB-149** (3 Critical, 11 High, 12 Medium, 3 Low by my severity assessment in the workbook's Bug Reports sheet).
+- UI pass rate: **71.7%** of decided cases (81 Pass / 32 Fail). The 81 passed cases are **Done** in Jira.
+- **31 bug reports** were filed in Jira: **GB-121 – GB-151** (3 Critical, 12 High, 13 Medium, 3 Low by my severity assessment in the workbook's Bug Reports sheet).
 - 6 Password Reset cases (GB-94, GB-96, GB-98, GB-100, GB-102, GB-103) are **design-only** — Guru99 Bank V4 has no Forgot/Reset Password feature — and were not executed.
 - Per-case actual results are recorded in `Guru99-Bank-Test-Cases.xlsx` (Actual Result + Status columns).
 
@@ -34,18 +34,23 @@ Deposit rejects a blank Description although the case (and the form's own behavi
 
 **What passed cleanly:** all login negative cases, password masking, SQL-injection resistance (403 from the server, nothing leaked), the full New Customer *client-side* validation set (names, PIN format, mobile, e-mail format, duplicate e-mail incl. case-insensitive), New Account boundaries (499 rejected / 500 accepted), double-click protection on New Account, all Change Password negative cases, and every blank/nonexistent-input rejection in the transaction and statement forms.
 
-## Blocked cases (8) — and why they are not defects
+## Blocked case (1) — and the delete-case re-run
+
+Eight cases were blocked in the first run. Seven of them (the delete flows) were blocked because the execution browser auto-dismissed JavaScript `confirm()` dialogs as **Cancel**, so the submissions never reached the server — an environment limitation, not an app defect. On 2026-12-01 I re-ran those seven by sending the same requests the forms themselves send, over an authenticated Manager session, and reading the server's own responses:
+
+- **4 Passed:** deleting a nonexistent customer (GB-42) was rejected with "Customer does not exist!!"; deleting customers that still have accounts (GB-40, GB-118) was rejected with "Customer could not be deleted!!. First delete all accounts of this customer then delete the customer"; opening an account for the deleted customer (GB-116) was rejected with "Customer does not exist!!". All four are Done in Jira.
+- **3 Failed — 2 new bugs:** Delete Account returns **HTTP 500 and the account is not deleted** (GB-150; cases GB-56, GB-115 — both accounts verified still present afterwards). Delete Customer returned **HTTP 500 with no confirmation**, although the customer was in fact deleted — verified by Edit Customer reporting "Customer does not exist!!" for 21045 (GB-151; case GB-39).
+
+One case remains blocked, and it is not a defect of the case:
 
 | Case | Reason |
 |---|---|
-| TC_DELCUST_01 (GB-39), TC_DELACC_01 (GB-56), TC_DELACC_04 (GB-115), TC_DELCUST_02 (GB-40), TC_DELCUST_06 (GB-118), TC_DELCUST_04 (GB-42) | The execution browser auto-dismissed JavaScript `confirm()` dialogs as **Cancel**, so delete submissions never reached the server. The Cancel-path cases (TC_DELACC_03, TC_DELCUST_05) passed under the same behaviour, which confirms the cause. Re-run in a standard browser to complete them. |
-| TC_ACC_10 (GB-116) | Depends on a deleted customer ID, which the blocked TC_DELCUST_01 could not produce. |
 | TC_WDR_02 (GB-79) | "Withdraw the full balance" needs the balance; Balance Enquiry is broken (GB-138), so the amount is unknowable. |
 
 ## Test data created (still present in the demo)
 
 - **Customer A** 88737 (Ahmed Tester) — City edited to Giza, Mobile to 01112223334 during Edit Customer execution.
-- **Customer B** 81090 (female). **Customer C** 94327 (address truncated — GB-129). **Customer T** 21045 (throwaway; could not be deleted, see Blocked).
+- **Customer B** 81090 (female). **Customer C** 94327 (address truncated — GB-129). **Customer T** 21045 (throwaway; deleted during the delete-case re-run).
 - Side-effect customers from accepted negative cases: 95716 (blank Address), 42532 (blank State), 16902 (7-digit PIN), 77164 (blank Password), 45247 (future DOB).
 - **Accounts:** A 186672 (Savings, opened with 500), B 186673 (Current, 5000), C 186674 (Savings, 1000). Account A's later balance is **unknown** — every channel that could display it is defective (see cluster 1).
 
