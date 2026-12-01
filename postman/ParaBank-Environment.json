@@ -1,0 +1,35 @@
+{
+  "name": "ParaBank Demo",
+  "values": [
+    {
+      "key": "baseUrl",
+      "value": "https://parabank.parasoft.com/parabank/services/bank",
+      "enabled": true
+    },
+    {
+      "key": "username",
+      "value": "john",
+      "enabled": true
+    },
+    {
+      "key": "password",
+      "value": "demo",
+      "enabled": true
+    },
+    {
+      "key": "customerId",
+      "value": "12212",
+      "enabled": true
+    },
+    {
+      "key": "accountId",
+      "value": "29106",
+      "enabled": true
+    },
+    {
+      "key": "payeeAccountId",
+      "value": "13566",
+      "enabled": true
+    }
+  ]
+}

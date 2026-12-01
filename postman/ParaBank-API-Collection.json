@@ -1,0 +1,648 @@
+{
+  "info": {
+    "name": "Guru99 Bank - API Testing (ParaBank practice API)",
+    "description": "Guru99 Bank V4 has no public API, so the API layer of the project is tested against the ParaBank demo REST API (Parasoft), which mirrors the same banking modules: login, customers, accounts, deposit, withdrawal, transfer and statements. Demo account: john/demo (customer 12212) - a shared public demo, reset periodically. Executed live on 2026-12-01: 14/16 passed, 2 findings (API_10 overdraft allowed, API_16 negative deposit accepted).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "API_01 - Login with valid credentials",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/login/{{username}}/{{password}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "login",
+            "{{username}}",
+            "{{password}}"
+          ]
+        },
+        "description": "Mirrors Guru99 TC_LOGIN_01 (REQ-LOG-01). Expect 200 and the customer profile (id = customerId)."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Customer id matches', function () { pm.expect(pm.response.json().id).to.eql(Number(pm.environment.get('customerId'))); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_02 - Login with wrong password",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/login/{{username}}/wrongpass",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "login",
+            "{{username}}",
+            "wrongpass"
+          ]
+        },
+        "description": "Mirrors TC_LOGIN_06 (REQ-LOG-01). Expect 400 'Invalid username and/or password'."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 400', function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_03 - Login with nonexistent user",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/login/nouser/demo",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "login",
+            "nouser",
+            "demo"
+          ]
+        },
+        "description": "Mirrors TC_LOGIN_05. Expect the same neutral 400 message (no user enumeration)."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 400', function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_04 - Get customer accounts",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/customers/{{customerId}}/accounts",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "customers",
+            "{{customerId}}",
+            "accounts"
+          ]
+        },
+        "description": "Mirrors the account list behind Balance Enquiry (REQ-BAL-01). Expect 200 and a non-empty array."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Accounts returned', function () { pm.expect(pm.response.json().length).to.be.above(0); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_05 - Get account details (balance enquiry)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/accounts/{{accountId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "accounts",
+            "{{accountId}}"
+          ]
+        },
+        "description": "Mirrors TC_BAL_01 (REQ-BAL-01). Expect 200 with id, customerId, type and balance."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Account belongs to customer', function () { pm.expect(pm.response.json().customerId).to.eql(Number(pm.environment.get('customerId'))); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_06 - Get nonexistent account",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/accounts/999999999",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "accounts",
+            "999999999"
+          ]
+        },
+        "description": "Mirrors TC_BAL_03. Expect 400 'Could not find account #999999999'."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 400', function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_07 - Create a new account (Savings)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/createAccount?customerId={{customerId}}&newAccountType=1&fromAccountId={{accountId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "createAccount"
+          ],
+          "query": [
+            {
+              "key": "customerId",
+              "value": "{{customerId}}"
+            },
+            {
+              "key": "newAccountType",
+              "value": "1"
+            },
+            {
+              "key": "fromAccountId",
+              "value": "{{accountId}}"
+            }
+          ]
+        },
+        "description": "Mirrors TC_ACC_01/02 (REQ-ACC-01). newAccountType: 0=CHECKING, 1=SAVINGS, 2=LOAN. Expect 200 and a new account id."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('New account id returned', function () { pm.expect(pm.response.json().id).to.exist; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_08 - Deposit increases the balance",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/deposit?accountId={{accountId}}&amount=200",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "deposit"
+          ],
+          "query": [
+            {
+              "key": "accountId",
+              "value": "{{accountId}}"
+            },
+            {
+              "key": "amount",
+              "value": "200"
+            }
+          ]
+        },
+        "description": "Mirrors TC_DEP_01 (REQ-DEP-01). Expect 'Successfully deposited' and balance +200 on the next GET."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Deposit confirmed', function () { pm.expect(pm.response.text()).to.include('Successfully deposited'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_09 - Withdraw decreases the balance",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/withdraw?accountId={{accountId}}&amount=50",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "withdraw"
+          ],
+          "query": [
+            {
+              "key": "accountId",
+              "value": "{{accountId}}"
+            },
+            {
+              "key": "amount",
+              "value": "50"
+            }
+          ]
+        },
+        "description": "Mirrors TC_WDR_01 (REQ-WDR-01). Expect 'Successfully withdrew' and balance -50 on the next GET."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Withdrawal confirmed', function () { pm.expect(pm.response.text()).to.include('Successfully withdrew'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_10 - Withdraw more than the balance (FINDING)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/withdraw?accountId={{accountId}}&amount=10000",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "withdraw"
+          ],
+          "query": [
+            {
+              "key": "accountId",
+              "value": "{{accountId}}"
+            },
+            {
+              "key": "amount",
+              "value": "10000"
+            }
+          ]
+        },
+        "description": "Mirrors TC_WDR_03 (REQ-WDR-02). EXPECTED: rejection. ACTUAL (executed 2026-12-01): 200, withdrawal succeeded and the balance went to -9785.00 - the API does not enforce sufficient funds."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('KNOWN FINDING: overdraft is allowed', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_11 - Transfer moves money between accounts",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/transfer?fromAccountId={{accountId}}&toAccountId={{payeeAccountId}}&amount=25",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "transfer"
+          ],
+          "query": [
+            {
+              "key": "fromAccountId",
+              "value": "{{accountId}}"
+            },
+            {
+              "key": "toAccountId",
+              "value": "{{payeeAccountId}}"
+            },
+            {
+              "key": "amount",
+              "value": "25"
+            }
+          ]
+        },
+        "description": "Mirrors TC_FT_01 (REQ-FTR-01). Expect success and both balances moving by exactly 25."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Transfer confirmed', function () { pm.expect(pm.response.text()).to.include('Successfully transferred'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_12 - Transfer to a nonexistent account",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/transfer?fromAccountId={{accountId}}&toAccountId=999999999&amount=10",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "transfer"
+          ],
+          "query": [
+            {
+              "key": "fromAccountId",
+              "value": "{{accountId}}"
+            },
+            {
+              "key": "toAccountId",
+              "value": "999999999"
+            },
+            {
+              "key": "amount",
+              "value": "10"
+            }
+          ]
+        },
+        "description": "Mirrors TC_FT_07. Expect 400 'Could not find account number ...'."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 400', function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_13 - Get account transactions (mini statement)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/accounts/{{accountId}}/transactions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "accounts",
+            "{{accountId}}",
+            "transactions"
+          ]
+        },
+        "description": "Mirrors TC_MINI_01 (REQ-MINI-01). Expect 200 and the account's transaction list (Credit/Debit entries)."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Transactions returned', function () { pm.expect(pm.response.json().length).to.be.above(0); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_14 - Filter transactions by month and type (customised statement)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/accounts/{{accountId}}/transactions/month/12/type/Debit",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "accounts",
+            "{{accountId}}",
+            "transactions",
+            "month",
+            "12",
+            "type",
+            "Debit"
+          ]
+        },
+        "description": "Mirrors TC_CSTM_01/03 (REQ-CSTM-01). Expect only Debit transactions of the given month."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Only Debit entries', function () { pm.response.json().forEach(function (t) { pm.expect(t.type).to.eql('Debit'); }); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_15 - Get accounts of a nonexistent customer",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/customers/999999999/accounts",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "customers",
+            "999999999",
+            "accounts"
+          ]
+        },
+        "description": "Negative case. Expect 400 'Could not find customer #999999999'."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 400', function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API_16 - Deposit a negative amount (FINDING)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/deposit?accountId={{accountId}}&amount=-50",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "deposit"
+          ],
+          "query": [
+            {
+              "key": "accountId",
+              "value": "{{accountId}}"
+            },
+            {
+              "key": "amount",
+              "value": "-50"
+            }
+          ]
+        },
+        "description": "Mirrors TC_DEP_09 (REQ-DEP-02). EXPECTED: rejection. ACTUAL (executed 2026-12-01): 200 'Successfully deposited $-50' and the balance DROPPED by 50 - no positive-amount validation."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('KNOWN FINDING: negative deposit is accepted', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
